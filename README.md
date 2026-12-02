@@ -1,156 +1,165 @@
-# 🎮 Quiz Duel: Comprehensive Documentation
+# Jeopardy X Quizduell
 
-This documentation covers the setup, technical specifications, and operation of the Quiz Duel application. Since the system operates over a local network (HTTP), specific browser configurations are required for camera access.
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![WebRTC](https://img.shields.io/badge/WebRTC-333333?style=flat-square&logo=webrtc&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
----
+Jeopardy style quiz show with buzzers and live webcams, built with React and Python.
 
-## Table of Contents
-- [🎮 Quiz Duel: Comprehensive Documentation](#-quiz-duel-comprehensive-documentation)
-  - [Table of Contents](#table-of-contents)
-  - [1. Setup \& Installation](#1-setup--installation)
-    - [Option A: Docker Compose (Recommended)](#option-a-docker-compose-recommended)
-    - [Option B: Manual Installation](#option-b-manual-installation)
-  - [2. Browser Configuration (Camera Access)](#2-browser-configuration-camera-access)
-    - [🦊 Firefox](#-firefox)
-    - [🌐 Chrome / Edge / Brave](#-chrome--edge--brave)
-  - [3. Board Structure (JSON Format)](#3-board-structure-json-format)
-    - [Data Schema Example](#data-schema-example)
-  - [4. Technical Details: Video Transmission](#4-technical-details-video-transmission)
-  - [5. Moderator Controls](#5-moderator-controls)
-  - [6. Troubleshooting](#6-troubleshooting)
-    - [❌ Camera Access Denied](#-camera-access-denied)
-    - [❌ Remote Streams Not Visible](#-remote-streams-not-visible)
-    - [❌ Connection Errors / Mixed Content](#-connection-errors--mixed-content)
+> [!NOTE]
+> Finished side project from 2026, in a playable version. Built for game nights in a local network.
 
 ---
 
-## 1. Setup & Installation
+## About
 
-The project is a real-time Jeopardy-style quiz application featuring WebRTC streaming and a Python backend.
+A quiz show in the style of Jeopardy for a group of friends in the same network. A moderator opens questions from a board, players buzz in from their own devices and see each other through their webcams. I built it to learn real time communication with Socket.IO and peer to peer video with WebRTC.
 
-### Option A: Docker Compose (Recommended)
-For a quick deployment including all dependencies:
-1. Open a terminal in the root directory.
-2. Run the following command:
-   ```bash
-   docker compose up --build
-   ```
-### Option B: Manual Installation
+---
 
-- Backend (Python): Run pip install -r requirements.txt and start the server with python main.py.
+## Features
 
-- Frontend (Vite/React): Navigate to the frontend folder, run npm install, then npm run dev.
+- Question board with categories and point values, loaded from a JSON file
+- Text, image and mixed questions with extra image hints
+- Buzzer for every player, controlled by the moderator
+- Live webcam streams between all players (peer to peer)
+- Scoring: correct answers add points, wrong answers subtract half
+- Sound effects and a winner screen
 
-## 2. Browser Configuration (Camera Access)
+---
 
-Since modern browsers block camera access under HTTP by default, exceptions must be defined for the server's IP address (http://[YOUR IP]:5173).
-### 🦊 Firefox
+## Tech
 
-- Enter about:config in the address bar and accept the risk warning.
+TypeScript · React 19 · Vite · Python · python-socketio (aiohttp) · PeerJS (WebRTC) · Docker Compose
 
-- Search for media.getusermedia.insecure.enabled → set to true.
+---
 
-- Search for media.devices.insecure.enabled → set to true.
+## Getting Started
 
-- Search for dom.securecontext.whitelist.
+### Run with Docker
 
-- Click the edit icon and enter the URL: http:/[YOUR IP]:5173
+```bash
+docker compose up --build
+```
 
-- Restart Firefox completely.
+→ Frontend: `http://<server-ip>:5173`
+→ Backend: `http://<server-ip>:5000`
 
-### 🌐 Chrome / Edge / Brave
+### Run manually
 
-- Enter the address: chrome://flags/#unsafely-treat-insecure-origin-as-secure
+```bash
+# backend
+cd backend
+pip install -r requirements.txt
+python server.py
 
-- Locate the setting "Insecure origins treated as secure".
+# frontend (from the project root)
+npm install
+npm run dev -- --host   # --host makes it reachable for other devices
+```
 
-- Set the status to Enabled.
+### Allow the camera over HTTP
 
-- In the text field, enter the address: http://[YOUR IP]:5173
+Browsers only allow camera access on secure origins. In a local network without HTTPS you have to add an exception for `http://<server-ip>:5173`.
 
-- Click Relaunch at the bottom right.
+**Firefox:** open `about:config`, set `media.getusermedia.insecure.enabled` and `media.devices.insecure.enabled` to `true`, add the URL to `dom.securecontext.whitelist` and restart Firefox.
 
-## 3. Board Structure (JSON Format)
+**Chrome, Edge, Brave:** open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, enable it, enter the URL and relaunch.
 
-Questions are defined in a JSON file. Every question must include a type field to ensure the frontend renders the content correctly and applies the "Fairness Blur."
+---
 
-| Type | Description | Required Fields |
-| :--- | :--- | :--- |
-| text | Traditional text-only question. | id, value, type, text, answer |
-| image | Displays one main image with text. | id, value, type, text, image_main, answer |
-| mix | Main image with additional manual hints. | id, value, type, text, image_main, hints, answer |
-### Data Schema Example
-```JSON
+## Board Format
 
+Questions live in a JSON file in `backend/questions/`. Every question needs a `type`:
+
+| Type | Content | Required fields |
+|---|---|---|
+| `text` | Text only | `id`, `value`, `type`, `text`, `answer` |
+| `image` | One image with text | `id`, `value`, `type`, `text`, `image_main`, `answer` |
+| `mix` | Main image plus hint images | `id`, `value`, `type`, `text`, `image_main`, `hints`, `answer` |
+
+```json
 {
   "board_name": "The Ultimate Quiz Duel",
   "categories": [
     {
       "name": "Image Gallery",
       "questions": [
-        {
-          "id": "q1",
-          "value": 100,
-          "type": "text",
-          "text": "What is the capital of France?",
-          "answer": "Paris"
-        },
-        {
-          "id": "q2",
-          "value": 200,
-          "type": "image",
-          "text": "Identify this object:",
-          "image_main": "/images/example/microscope.png",
-          "answer": "Microscope"
-        },
-         {
-            "id": "q23",
-            "value": 300,
-            "type": "mix",
-            "text": "Identifiziere die Kombination, die in diesem Bild gezeigt wird.",
-            "image_main": "/images/example/flyingLion.png",
-            "hints": [
-                  "/images/example/bird.png",
-                  "/images/example/lion.png"
-            ],
-            "answer": "Bird & Lion"
-         }
+        { "id": "q1", "value": 100, "type": "text", "text": "What is the capital of France?", "answer": "Paris" },
+        { "id": "q2", "value": 200, "type": "image", "text": "Identify this object:", "image_main": "/images/example/imageA.png", "answer": "Microscope" }
       ]
     }
   ]
 }
 ```
 
-## 4. Technical Details: Video Transmission
+---
 
-The system utilizes WebRTC for direct Peer-to-Peer (P2P) transmission. This minimizes the load on the Python server.
+## Moderator Controls
 
-- Signaling: Upon joining, each browser generates a unique Peer-ID.
-
-- Registry: The Peer-ID is sent to the backend and stored within the player object.
-
-- Connection: When a browser detects a Peer-ID from another participant, it automatically establishes a direct connection.
-
-- Streaming: The video stream is only initiated when the user clicks the "Start Camera" button.
-
-## 5. Moderator Controls
 | Action | Effect |
-| :--- | :--- |
-| Open Question | Disables buzzers for everyone and displays the question on the overlay. |
-| Release Buzzer | Enables the buzzers (the button turns green for players). |
-| Correct (+) | Adds points, closes the question, and passes the turn. |
-| Incorrect (-) | Deducts 50% of the question value and reactivates buzzers for remaining players. |
-| No Answer | Closes the question without awarding points. |
+|---|---|
+| Open Question | Disables all buzzers and shows the question |
+| Release Buzzer | Enables the buzzers |
+| Correct (+) | Adds the points, closes the question and passes the turn |
+| Incorrect (−) | Subtracts half the value and re enables the other buzzers |
+| No Answer | Closes the question without points |
 
-## 6. Troubleshooting
-### ❌ Camera Access Denied
-Open the browser console (F12) and check if window.`isSecureContext` returns `true`. If it returns `false`, the IP exception (Step 2) was not applied correctly.
+---
 
-### ❌ Remote Streams Not Visible
+## Troubleshooting
 
-- Verify that the Python backend is running and processing update_peer_id events.
+| Problem | Fix |
+|---|---|
+| Camera access denied | Check `window.isSecureContext` in the browser console. If it is `false`, the exception above is missing. |
+| Other players' video not visible | Check that the backend is running and no firewall blocks peer to peer connections. |
+| Mixed content errors | Keep HTTPS disabled in the Vite config, the backend runs on plain HTTP. |
 
-- Check if a local firewall or antivirus software is blocking P2P connections.
+---
 
-### ❌ Connection Errors / Mixed Content
-Ensure that `HTTPS` is disabled in the Vite configuration. Mixing `HTTPS` with an `HTTP` backend will result in `"Mixed Content"` blocks.
+## Status
+
+| Area | State | Note |
+|---|---|---|
+| Game flow, buzzer, scoring | ✓ Done | |
+| Webcam streams | ✓ Done | Local network only |
+| HTTPS setup | ✗ Not done | Camera needs a browser exception |
+| Development | ✓ Finished | Playable version, no new features planned |
+
+---
+
+## Screenshots
+
+![Question board with three players on webcam](docs/screenshots/board.png)
+
+**A round from a player's view:** the question stays blurred until the moderator releases the buzzers, then the first player to buzz answers.
+
+![A player buzzes in and answers a question](docs/screenshots/gameplay-player.gif)
+
+**The same round from the moderator's view:** the moderator sees the answer, marks a wrong answer (the other players can buzz again) and then a correct one.
+
+![The moderator judges a wrong and a correct answer](docs/screenshots/gameplay-moderator.gif)
+
+| Join screen | Question with buzzer |
+|---|---|
+| ![Join screen with name field and role choice](docs/screenshots/join.png) | ![Question overlay with the buzzer button](docs/screenshots/question.png) |
+| **Final round: the last five questions count double** | **Winner screen** |
+| ![Board in the final round with x2 badges](docs/screenshots/final-round.png) | ![Winner screen with final scores](docs/screenshots/winner.png) |
+
+<sub>Recorded with the example board from `backend/questions/example_1.json`. The webcams are simulated with generated test videos.</sub>
+
+---
+
+## Credits
+
+<!-- Quelle der Sounds in public/sounds eintragen. Falls unbekannt, die Zeile unten stehen lassen. -->
+Sound effects in `public/sounds/` are not covered by the MIT license.
+
+---
+
+## License
+
+[MIT](LICENSE) © 2026 MrXMrQ
