@@ -39,6 +39,8 @@ TypeScript · React 19 · Vite · Python · python-socketio (aiohttp) · PeerJS 
 
 ## Getting Started
 
+Before starting, set `SERVER_IP` in `src/App.tsx` to the IP of the machine that runs the backend.
+
 ### Run with Docker
 
 ```bash
@@ -155,7 +157,6 @@ Questions live in a JSON file in `backend/questions/`. Every question needs a `t
 
 ## Credits
 
-<!-- Quelle der Sounds in public/sounds eintragen. Falls unbekannt, die Zeile unten stehen lassen. -->
 Sound effects in `public/sounds/` are not covered by the MIT license.
 
 ---
